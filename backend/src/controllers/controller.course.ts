@@ -74,12 +74,22 @@ export const removeCourseFromCart = async (req: Request, res: Response) => {
   }
 };
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
-  apiVersion: "2025-08-27.basil",
-});
+const createStripeClient = (): Stripe | null => {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey) return null;
+
+  return new Stripe(secretKey, {
+    apiVersion: "2025-08-27.basil",
+  });
+};
 
 export const createSubscriptionSession = async (req: Request, res: Response) => {
   try {
+    const stripe = createStripeClient();
+    if (!stripe) {
+      return res.status(503).json({ message: "Stripe payments are not configured" });
+    }
+
     const { courseId, userId } = req.body;
 
     const course = await Course.findById(courseId);
